@@ -2893,7 +2893,7 @@ Claude-Session: https://claude.ai/code/session_01PbRjH7Scsvd4prbMCYEB8a"
 
 ---
 
-## Task 7: Queue 오케스트레이터 + claim-token + createCard 결선
+### Task 7: Queue 오케스트레이터 + claim-token + createCard 결선
 
 **Files:**
 - Create: `/Users/iron/Project/before-after/lib/auth/claim-token.ts`
