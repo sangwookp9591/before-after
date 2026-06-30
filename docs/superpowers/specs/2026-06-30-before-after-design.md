@@ -53,8 +53,9 @@
 스토리지 분리: 메타 = Neon Postgres / 이미지·OG·MP4 = R2 + CDN. 비밀키는 서버/워커에만.
 
 ```
-users(id, clerk_id, email, plan[free|pro], stripe_customer_id, stripe_sub_id,
-      plan_status, current_period_end, created_at)
+users(id, clerk_id, email, handle[고유, /u/{handle} 갤러리 URL], plan[free|pro],
+      stripe_customer_id, stripe_sub_id, plan_status, current_period_end,
+      referred_by[nullable user_id, K-factor 추천 체인], created_at)
 
 cards(id, slug[nanoid 16+], user_id[nullable=익명], title,
       source_type[url|upload], before_source, after_source,
@@ -103,7 +104,7 @@ stripe_events(id, processed_at)   -- webhook 멱등
 3. `/c/[slug]`에서 직접 드래그(`drag` 이벤트 = "멈칫" KPI 기록).
 4. 하단 sticky CTA "이거 직접 만들기(무료) →" → `/r/{id}?src=...` redirect 라우트가 클릭 INSERT 후 302.
 5. 가입 → `referred_by` 체인으로 K-factor 추적 → 가입자가 또 카드 생성 → 루프.
-6. 재방문: 개인 갤러리 `/u/{handle}`(성과 배지 `👁1.2k · ↔340`), `/explore` 히트 피드.
+6. 재방문: 개인 갤러리 `/u/{handle}`(성과 배지 `👁1.2k · ↔340`). `/explore` 히트 피드는 [여유 시].
 
 ## 5. 캡처 엔진 & SSRF/보안
 
@@ -170,10 +171,13 @@ stripe_events(id, processed_at)   -- webhook 멱등
 - **W3:** 카드 생성 오케스트레이션(큐) + `/c/[slug]` 인터랙티브 슬라이더 + 낙관적 "생성 중" UX.
 - **W4:** AI 캡션(structured, 편집 가능, 캐시) + 정적 OG(drag 어포던스·워터마크).
 - **W5:** Clerk 익명 생성+claim + Stripe 무료/Pro 게이트(워터마크/고해상도/프라이빗) + 멱등 webhook.
-- **W6:** 바이럴 루프(redirect 추적, X 인텐트, embed, 개인 갤러리·배지) + 어뷰즈 방어(캡·Turnstile·알람).
+- **W6:** 바이럴 루프(redirect 추적, X 인텐트, 개인 갤러리·배지, embed[여유 시]) + 어뷰즈 방어(캡·Turnstile·알람).
 - **W7:** takedown/NSFW + 에러/부분 실패 UX + 테스트·Sentry.
 - **W8:** 베타 출시 + 시드(인기 OSS PR로 데모 카드 30개 → Show HN/X 스레드).
 - **fast-follow:** MP4 워커.
+
+**일정 슬립 시 절단 순서(fast-follow로 강등):** ① 성과 배지 → ② embed → ③ `/explore` → ④ MP4(이미 fast-follow). 코어(업로드+슬라이더+OG+캡션+공유+결제+어뷰즈 방어)는 사수.
+**오케스트레이션 메모:** W3 큐 설계 시 §7의 부분 공개 상태머신(`status[queued|capturing|ai|ready|failed]` + 스텝 배지)을 함께 확정해 W7 재작업을 최소화.
 
 ## 10. 결정 사항 (구 열린 질문, 확정)
 
